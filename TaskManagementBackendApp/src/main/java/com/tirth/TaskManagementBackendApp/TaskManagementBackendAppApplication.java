@@ -9,5 +9,4 @@ public class TaskManagementBackendAppApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(TaskManagementBackendAppApplication.class, args);
 	}
-
 }
