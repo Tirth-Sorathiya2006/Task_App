@@ -41,16 +41,7 @@ public class TaskService {
         task.setUser(user);
 
         Task savedTask = taskRepository.save(task);
-
-        TaskResponseDTO taskResponseDTO = new TaskResponseDTO();
-        taskResponseDTO.setId(savedTask.getId());
-        taskResponseDTO.setTitle(savedTask.getTitle());
-        taskResponseDTO.setDescription(savedTask.getDescription());
-        taskResponseDTO.setDifficulty(savedTask.getDifficulty());
-        taskResponseDTO.setTaskStatus(savedTask.getTaskStatus());
-        taskResponseDTO.setUserId(savedTask.getUser().getId());
-
-        return taskResponseDTO;
+        return taskToTaskResponseDTO(savedTask);
     }
 
     // update task

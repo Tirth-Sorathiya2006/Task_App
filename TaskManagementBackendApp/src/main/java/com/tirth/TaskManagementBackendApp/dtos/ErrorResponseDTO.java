@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @Setter
 public class ErrorResponseDTO {
     private int status;
+    private String error;
     private String message;
     private LocalDateTime timestamp;
 }
