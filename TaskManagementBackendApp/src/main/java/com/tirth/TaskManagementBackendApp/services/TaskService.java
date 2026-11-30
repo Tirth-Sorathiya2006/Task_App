@@ -12,10 +12,8 @@ import com.tirth.TaskManagementBackendApp.exceptions.UnauthorizedTaskAccessExcep
 import com.tirth.TaskManagementBackendApp.exceptions.UserNotFoundException;
 import com.tirth.TaskManagementBackendApp.reposetories.TaskRepository;
 import com.tirth.TaskManagementBackendApp.reposetories.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -23,7 +21,6 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
 
-    @Autowired
     public TaskService(TaskRepository taskRepository, UserRepository userRepository) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
@@ -77,16 +74,7 @@ public class TaskService {
         task.setTaskStatus(taskUpdateRequestDTO.getTaskStatus());
 
         Task updatedTask =  taskRepository.save(task);
-
-        TaskResponseDTO taskResponseDTO = new TaskResponseDTO();
-        taskResponseDTO.setId(updatedTask.getId());
-        taskResponseDTO.setTitle(updatedTask.getTitle());
-        taskResponseDTO.setDescription(updatedTask.getDescription());
-        taskResponseDTO.setDifficulty(updatedTask.getDifficulty());
-        taskResponseDTO.setTaskStatus(updatedTask.getTaskStatus());
-        taskResponseDTO.setUserId(updatedTask.getUser().getId());
-
-        return taskResponseDTO;
+        return taskToTaskResponseDTO(updatedTask);
     }
 
     // delete task
@@ -112,21 +100,8 @@ public class TaskService {
                 .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
 
         List<Task> tasks = taskRepository.findByUserId(userId);
-        List<TaskResponseDTO> taskResponseDTOList = new ArrayList<>();
 
-        for (Task task : tasks) {
-            TaskResponseDTO dto = new TaskResponseDTO();
-            dto.setId(task.getId());
-            dto.setTitle(task.getTitle());
-            dto.setDescription(task.getDescription());
-            dto.setDifficulty(task.getDifficulty());
-            dto.setTaskStatus(task.getTaskStatus());
-            dto.setUserId(task.getUser().getId());
-
-            taskResponseDTOList.add(dto);
-        }
-
-        return taskResponseDTOList;
+        return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
     }
 
     // get all tasks by userId and difficulty
@@ -135,21 +110,8 @@ public class TaskService {
                 .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
 
         List<Task> tasks = taskRepository.findByUserIdAndDifficulty(userId, difficulty);
-        List<TaskResponseDTO> taskResponseDTOList = new ArrayList<>();
 
-        for (Task task : tasks) {
-            TaskResponseDTO dto = new TaskResponseDTO();
-            dto.setId(task.getId());
-            dto.setTitle(task.getTitle());
-            dto.setDescription(task.getDescription());
-            dto.setDifficulty(task.getDifficulty());
-            dto.setTaskStatus(task.getTaskStatus());
-            dto.setUserId(task.getUser().getId());
-
-            taskResponseDTOList.add(dto);
-        }
-
-        return taskResponseDTOList;
+        return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
     }
 
     // get all tasks by the userId and task status
@@ -158,20 +120,20 @@ public class TaskService {
                 .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
 
         List<Task> tasks = taskRepository.findByUserIdAndTaskStatus(userId, taskStatus);
-        List<TaskResponseDTO> taskResponseDTOList = new ArrayList<>();
 
-        for (Task task : tasks) {
-            TaskResponseDTO dto = new TaskResponseDTO();
-            dto.setId(task.getId());
-            dto.setTitle(task.getTitle());
-            dto.setDescription(task.getDescription());
-            dto.setDifficulty(task.getDifficulty());
-            dto.setTaskStatus(task.getTaskStatus());
-            dto.setUserId(task.getUser().getId());
+        return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
+    }
 
-            taskResponseDTOList.add(dto);
-        }
+    // Task -> TaskResponseDTO mapper method
+    private static TaskResponseDTO taskToTaskResponseDTO(Task task) {
+        TaskResponseDTO dto = new TaskResponseDTO();
+        dto.setId(task.getId());
+        dto.setTitle(task.getTitle());
+        dto.setDescription(task.getDescription());
+        dto.setDifficulty(task.getDifficulty());
+        dto.setTaskStatus(task.getTaskStatus());
+        dto.setUserId(task.getUser().getId());
 
-        return taskResponseDTOList;
+        return dto;
     }
 }

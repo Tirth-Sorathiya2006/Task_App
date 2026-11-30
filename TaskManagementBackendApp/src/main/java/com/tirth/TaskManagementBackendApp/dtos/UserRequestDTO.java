@@ -8,7 +8,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class RegistrationRequestDTO {
+public class UserRequestDTO {
     @NotBlank(message = "Email is required")
     @Email(message = "Please provide a valid email address")
     private String email;

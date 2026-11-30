@@ -2,33 +2,31 @@ package com.tirth.TaskManagementBackendApp.services;
 
 import com.tirth.TaskManagementBackendApp.dtos.LoginRequestDTO;
 import com.tirth.TaskManagementBackendApp.dtos.LoginResponseDTO;
-import com.tirth.TaskManagementBackendApp.dtos.RegistrationRequestDTO;
-import com.tirth.TaskManagementBackendApp.dtos.RegistrationResponseDTO;
+import com.tirth.TaskManagementBackendApp.dtos.UserRequestDTO;
+import com.tirth.TaskManagementBackendApp.dtos.UserResponseDTO;
 import com.tirth.TaskManagementBackendApp.entity.User;
 import com.tirth.TaskManagementBackendApp.exceptions.PasswordMissMatchException;
 import com.tirth.TaskManagementBackendApp.exceptions.UserAlreadyExistsException;
 import com.tirth.TaskManagementBackendApp.exceptions.UserNotFoundException;
 import com.tirth.TaskManagementBackendApp.reposetories.TaskRepository;
 import com.tirth.TaskManagementBackendApp.reposetories.UserRepository;
-import jakarta.transaction.Transactional;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
 
-    @Autowired
     public UserService(UserRepository userRepository, TaskRepository taskRepository) {
         this.userRepository = userRepository;
         this.taskRepository = taskRepository;
     }
 
     // registration service
-    public RegistrationResponseDTO register(RegistrationRequestDTO registrationRequestDTO) {
-        String email = registrationRequestDTO.getEmail();
-        String password = registrationRequestDTO.getPassword();
+    public UserResponseDTO register(UserRequestDTO userRequestDTO) {
+        String email = userRequestDTO.getEmail();
+        String password = userRequestDTO.getPassword();
 
         if (userRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException("User with " + email + " already exists!!!");
@@ -39,11 +37,7 @@ public class UserService {
         newUser.setPassword(password);
 
         User savedUser = userRepository.save(newUser);
-        RegistrationResponseDTO registrationResponseDTO = new RegistrationResponseDTO();
-        registrationResponseDTO.setId(savedUser.getId());
-        registrationResponseDTO.setEmail(savedUser.getEmail());
-
-        return registrationResponseDTO;
+        return userToUserResponseDTO(savedUser);
     }
 
     // login service
@@ -66,21 +60,16 @@ public class UserService {
     }
 
     // update user registration
-    public RegistrationResponseDTO updateUser(RegistrationRequestDTO registrationRequestDTO) {
-        String email = registrationRequestDTO.getEmail();
-        String newPassword = registrationRequestDTO.getPassword();
+    public UserResponseDTO updatePassword(UserRequestDTO userRequestDTO) {
+        String email = userRequestDTO.getEmail();
+        String newPassword = userRequestDTO.getPassword();
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User with " + email + " not found!!!"));
 
         user.setPassword(newPassword);
-
         User updatedUser = userRepository.save(user);
-        RegistrationResponseDTO registrationResponseDTO = new RegistrationResponseDTO();
-        registrationResponseDTO.setId(updatedUser.getId());
-        registrationResponseDTO.setEmail(updatedUser.getEmail());
-
-        return registrationResponseDTO;
+        return userToUserResponseDTO(updatedUser);
     }
 
     // delete user
@@ -93,5 +82,14 @@ public class UserService {
         userRepository.delete(user);
 
         return "User account and associated tasks deleted Successfully!!!";
+    }
+
+    // User -> UserResponseDTO mapper method
+    private static UserResponseDTO userToUserResponseDTO(User user) {
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(user.getId());
+        userResponseDTO.setEmail(user.getEmail());
+
+        return userResponseDTO;
     }
 }
