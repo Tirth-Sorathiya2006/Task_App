@@ -9,6 +9,7 @@ import com.tirth.TaskManagementBackendApp.services.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -37,15 +38,15 @@ public class UserController {
 
     // Update user password
     @PutMapping("/password")
-    public ResponseEntity<UserResponseDTO> updatePassword(@Valid @RequestBody UserRequestDTO userRequestDTO) {
-        UserResponseDTO response = userService.updatePassword(userRequestDTO);
+    public ResponseEntity<UserResponseDTO> updatePassword(Authentication authentication, @Valid @RequestBody UserRequestDTO userRequestDTO) {
+        UserResponseDTO response = userService.updatePassword(authentication, userRequestDTO);
         return ResponseEntity.ok(response);
     }
 
     // Delete user account
     @DeleteMapping
-    public ResponseEntity<String> deleteUser(@RequestParam String email) {
-        String response = userService.deleteUser(email);
+    public ResponseEntity<String> deleteUser(Authentication authentication) {
+        String response = userService.deleteUser(authentication);
         return ResponseEntity.ok(response);
     }
 }

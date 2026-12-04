@@ -23,7 +23,4 @@ public class TaskRequestDTO {
 
     @NotNull(message = "Task status is required")
     private TaskStatus taskStatus;
-
-    @NotNull(message = "User not found!")
-    private Long userId;
 }

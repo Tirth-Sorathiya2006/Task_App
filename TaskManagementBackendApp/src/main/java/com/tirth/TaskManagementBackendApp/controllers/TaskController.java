@@ -10,6 +10,7 @@ import com.tirth.TaskManagementBackendApp.services.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,45 +25,42 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // Create a new task
+    // Create task
     @PostMapping
-    public ResponseEntity<TaskResponseDTO> createTask(@Valid @RequestBody TaskRequestDTO taskRequestDTO) {
-        TaskResponseDTO response = taskService.createTask(taskRequestDTO);
+    public ResponseEntity<TaskResponseDTO> createTask(Authentication authentication, @Valid @RequestBody TaskRequestDTO taskRequestDTO) {
+        TaskResponseDTO response = taskService.createTask(authentication, taskRequestDTO);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    // Update an existing task
-    @PutMapping
-    public ResponseEntity<TaskResponseDTO> updateTask(@Valid @RequestBody TaskUpdateRequestDTO taskUpdateRequestDTO) {
-        TaskResponseDTO response = taskService.updateTask(taskUpdateRequestDTO);
+    // Update task
+    @PutMapping("/{taskId}")
+    public ResponseEntity<TaskResponseDTO> updateTask(Authentication authentication, @PathVariable Long taskId, @Valid @RequestBody TaskUpdateRequestDTO taskUpdateRequestDTO) {
+        TaskResponseDTO response = taskService.updateTask(authentication, taskId, taskUpdateRequestDTO);
         return ResponseEntity.ok(response);
     }
 
-    // Delete a task
-    @DeleteMapping
-    public ResponseEntity<String> deleteTask(@RequestParam Long userId, @RequestParam Long taskId) {
-        String response = taskService.deleteTask(userId, taskId);
+    // Delete task
+    @DeleteMapping("/{taskId}")
+    public ResponseEntity<String> deleteTask(Authentication authentication, @PathVariable Long taskId) {
+        String response = taskService.deleteTask(authentication, taskId);
         return ResponseEntity.ok(response);
     }
 
-    // Get all tasks of a user
+    // Get all tasks
     @GetMapping
-    public ResponseEntity<List<TaskResponseDTO>> getAllTasksByUserId(@RequestParam Long userId) {
-        List<TaskResponseDTO> response = taskService.getAllTasksByUserId(userId);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<List<TaskResponseDTO>> getAllTasks(Authentication authentication) {
+        return ResponseEntity.ok(taskService.getAllTasksByUser(authentication));
     }
 
-    // Get tasks by difficulty
+    // Filter by difficulty
     @GetMapping("/difficulty")
-    public ResponseEntity<List<TaskResponseDTO>> getTasksByDifficulty(@RequestParam Long userId, @RequestParam Difficulty difficulty) {
-        List<TaskResponseDTO> response = taskService.getAllTasksByUserIdAndDifficulty(userId, difficulty);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<List<TaskResponseDTO>> getTasksByDifficulty(Authentication authentication, @RequestParam Difficulty difficulty) {
+        return ResponseEntity.ok(taskService.getAllTasksByDifficulty(authentication, difficulty));
     }
 
-    // Get tasks by status
+    // Filter by status
     @GetMapping("/status")
-    public ResponseEntity<List<TaskResponseDTO>> getTasksByStatus(@RequestParam Long userId, @RequestParam TaskStatus taskStatus) {
-        List<TaskResponseDTO> response = taskService.getAllTasksByUserIdAndTaskStatus(userId, taskStatus);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<List<TaskResponseDTO>> getTasksByStatus(Authentication authentication, @RequestParam TaskStatus taskStatus) {
+        return ResponseEntity.ok(taskService.getAllTasksByStatus(authentication, taskStatus));
     }
 }

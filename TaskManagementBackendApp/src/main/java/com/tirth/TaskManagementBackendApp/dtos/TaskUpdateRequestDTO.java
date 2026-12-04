@@ -11,9 +11,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class TaskUpdateRequestDTO {
-    @NotNull(message = "Invalid task id!!!")
-    private Long id;
-
     @NotBlank(message = "Task title is required")
     @Size(min = 3, max = 100, message = "Title must be between 3 and 100 characters")
     private String title;
@@ -26,7 +23,4 @@ public class TaskUpdateRequestDTO {
 
     @NotNull(message = "Task status is required")
     private TaskStatus taskStatus;
-
-    @NotNull(message = "User not found!")
-    private Long userId;
 }

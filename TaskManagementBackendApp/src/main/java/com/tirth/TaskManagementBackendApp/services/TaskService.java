@@ -12,6 +12,7 @@ import com.tirth.TaskManagementBackendApp.exceptions.UnauthorizedTaskAccessExcep
 import com.tirth.TaskManagementBackendApp.exceptions.UserNotFoundException;
 import com.tirth.TaskManagementBackendApp.reposetories.TaskRepository;
 import com.tirth.TaskManagementBackendApp.reposetories.UserRepository;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,11 +28,8 @@ public class TaskService {
     }
 
     // create task
-    public TaskResponseDTO createTask(TaskRequestDTO taskRequestDTO) {
-        Long userId = taskRequestDTO.getUserId();
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
+    public TaskResponseDTO createTask(Authentication authentication, TaskRequestDTO taskRequestDTO) {
+        User user = getAuthenticatedUser(authentication);
 
         Task task = new Task();
         task.setTitle(taskRequestDTO.getTitle());
@@ -45,17 +43,13 @@ public class TaskService {
     }
 
     // update task
-    public TaskResponseDTO updateTask(TaskUpdateRequestDTO taskUpdateRequestDTO) {
-        Long userId = taskUpdateRequestDTO.getUserId();
-        Long taskId = taskUpdateRequestDTO.getId();
-
-        userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
+    public TaskResponseDTO updateTask(Authentication authentication, Long taskId, TaskUpdateRequestDTO taskUpdateRequestDTO) {
+        User user = getAuthenticatedUser(authentication);
 
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new TaskNotFoundException("Task with id " + taskId + " is not found!!!"));
 
-        if (!task.getUser().getId().equals(userId)) {
+        if (!task.getUser().getId().equals(user.getId())) {
             throw new UnauthorizedTaskAccessException("This task does not belong to this user!!!");
         }
 
@@ -69,14 +63,13 @@ public class TaskService {
     }
 
     // delete task
-    public String deleteTask(Long userId, Long taskId) {
-        userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
+    public String deleteTask(Authentication authentication, Long taskId) {
+        User user = getAuthenticatedUser(authentication);
 
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new TaskNotFoundException("Task with id " + taskId + " is not found!!!"));
 
-        if (!task.getUser().getId().equals(userId)) {
+        if (!task.getUser().getId().equals(user.getId())) {
             throw new UnauthorizedTaskAccessException("This task does not belong to this user!!!");
         }
 
@@ -86,31 +79,25 @@ public class TaskService {
     }
 
     // get all tasks by user id
-    public List<TaskResponseDTO> getAllTasksByUserId(Long userId) {
-        userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
-
-        List<Task> tasks = taskRepository.findByUserId(userId);
+    public List<TaskResponseDTO> getAllTasksByUser(Authentication authentication) {
+        User user = getAuthenticatedUser(authentication);
+        List<Task> tasks = taskRepository.findByUserId(user.getId());
 
         return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
     }
 
     // get all tasks by userId and difficulty
-    public List<TaskResponseDTO> getAllTasksByUserIdAndDifficulty(Long userId, Difficulty difficulty) {
-        userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
-
-        List<Task> tasks = taskRepository.findByUserIdAndDifficulty(userId, difficulty);
+    public List<TaskResponseDTO> getAllTasksByDifficulty(Authentication authentication, Difficulty difficulty) {
+        User user = getAuthenticatedUser(authentication);
+        List<Task> tasks = taskRepository.findByUserIdAndDifficulty(user.getId(), difficulty);
 
         return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
     }
 
     // get all tasks by the userId and task status
-    public List<TaskResponseDTO> getAllTasksByUserIdAndTaskStatus(Long userId, TaskStatus taskStatus) {
-        userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + userId + " not found!!!"));
-
-        List<Task> tasks = taskRepository.findByUserIdAndTaskStatus(userId, taskStatus);
+    public List<TaskResponseDTO> getAllTasksByStatus(Authentication authentication, TaskStatus taskStatus) {
+        User user = getAuthenticatedUser(authentication);
+        List<Task> tasks = taskRepository.findByUserIdAndTaskStatus(user.getId(), taskStatus);
 
         return tasks.stream().map(TaskService::taskToTaskResponseDTO).toList();
     }
@@ -126,5 +113,12 @@ public class TaskService {
         dto.setUserId(task.getUser().getId());
 
         return dto;
+    }
+
+    private User getAuthenticatedUser(Authentication authentication) {
+        String email = authentication.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException("User with " + email + " not found!!!"));
     }
 }

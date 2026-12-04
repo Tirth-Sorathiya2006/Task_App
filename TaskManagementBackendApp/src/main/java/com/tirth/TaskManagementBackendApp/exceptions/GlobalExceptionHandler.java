@@ -1,9 +1,13 @@
 package com.tirth.TaskManagementBackendApp.exceptions;
 
 import com.tirth.TaskManagementBackendApp.dtos.ErrorResponseDTO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -12,44 +16,34 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserNotFoundException(UserNotFoundException exception) {
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.NOT_FOUND, exception.getMessage()),
-                HttpStatus.NOT_FOUND
-        );
+        return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ErrorResponseDTO> handleUserAlreadyExistsException(UserAlreadyExistsException exception) {
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.CONFLICT, exception.getMessage()),
-                HttpStatus.CONFLICT
-        );
+        return buildResponse(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(PasswordMissMatchException.class)
     public ResponseEntity<ErrorResponseDTO> handlePasswordMismatchException(PasswordMissMatchException exception) {
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.UNAUTHORIZED, exception.getMessage()),
-                HttpStatus.UNAUTHORIZED
-        );
+        return buildResponse(HttpStatus.UNAUTHORIZED, exception.getMessage());
     }
 
     @ExceptionHandler(TaskNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleTaskNotFoundException(TaskNotFoundException exception) {
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.NOT_FOUND, exception.getMessage()),
-                HttpStatus.NOT_FOUND
-        );
+        return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedTaskAccessException.class)
-    public ResponseEntity<ErrorResponseDTO> handleUnauthorizedTaskAccessException(UnauthorizedTaskAccessException exception) {
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.FORBIDDEN, exception.getMessage()),
-                HttpStatus.FORBIDDEN
-        );
+    public ResponseEntity<ErrorResponseDTO> handleUnauthorizedTaskAccessException(
+            UnauthorizedTaskAccessException exception) {
+
+        return buildResponse(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
     // Handle DTO validation errors
@@ -58,34 +52,40 @@ public class GlobalExceptionHandler {
         String message = exception.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .map(error ->
+                        error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
 
-        return new ResponseEntity<>(
-                createErrorResponse(HttpStatus.BAD_REQUEST, message),
-                HttpStatus.BAD_REQUEST
-        );
+        return buildResponse(HttpStatus.BAD_REQUEST, message);
     }
 
-    // Handles unexpected exceptions
+    // Handle malformed JSON and invalid JSON values
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponseDTO> handleInvalidRequestBody(HttpMessageNotReadableException exception) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Invalid request body or invalid field value.");
+    }
+
+    // Handle invalid query parameters and path variables
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Invalid value provided for parameter: " + exception.getName());
+    }
+
+    // Handle unexpected exceptions
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponseDTO> handleUnexpectedExceptions(Exception exception){
-        return new ResponseEntity<>(
-          createErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong!!! unexpected error occurs!!!" + exception.getMessage()),
-          HttpStatus.INTERNAL_SERVER_ERROR
-        );
+    public ResponseEntity<ErrorResponseDTO> handleUnexpectedExceptions(Exception exception) {
+        logger.error("Unexpected application error", exception);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
     }
 
-    // Global error response mapper
-    private static ErrorResponseDTO createErrorResponse(
-            HttpStatus status, String message) {
-
+    // Common error response builder
+    private ResponseEntity<ErrorResponseDTO> buildResponse(HttpStatus status, String message) {
         ErrorResponseDTO errorResponse = new ErrorResponseDTO();
         errorResponse.setTimestamp(LocalDateTime.now());
         errorResponse.setStatus(status.value());
         errorResponse.setError(status.getReasonPhrase());
         errorResponse.setMessage(message);
 
-        return errorResponse;
+        return new ResponseEntity<>(errorResponse, status);
     }
 }

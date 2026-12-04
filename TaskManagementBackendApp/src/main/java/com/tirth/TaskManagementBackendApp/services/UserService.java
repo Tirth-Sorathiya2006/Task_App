@@ -10,6 +10,8 @@ import com.tirth.TaskManagementBackendApp.exceptions.UserAlreadyExistsException;
 import com.tirth.TaskManagementBackendApp.exceptions.UserNotFoundException;
 import com.tirth.TaskManagementBackendApp.reposetories.TaskRepository;
 import com.tirth.TaskManagementBackendApp.reposetories.UserRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, TaskRepository taskRepository) {
+    public UserService(UserRepository userRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.taskRepository = taskRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // registration service
@@ -34,7 +38,7 @@ public class UserService {
 
         User newUser = new User();
         newUser.setEmail(email);
-        newUser.setPassword(password);
+        newUser.setPassword(passwordEncoder.encode(password));
 
         User savedUser = userRepository.save(newUser);
         return userToUserResponseDTO(savedUser);
@@ -48,7 +52,7 @@ public class UserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User with " + email + " not found!!!"));
 
-        if (!password.equals(user.getPassword())) {
+        if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new PasswordMissMatchException("Incorrect password!!!");
         }
 
@@ -59,22 +63,24 @@ public class UserService {
         return loginResponseDTO;
     }
 
-    // update user registration
-    public UserResponseDTO updatePassword(UserRequestDTO userRequestDTO) {
-        String email = userRequestDTO.getEmail();
+    // update user password
+    public UserResponseDTO updatePassword(Authentication authentication, UserRequestDTO userRequestDTO) {
+        String email = authentication.getName();
         String newPassword = userRequestDTO.getPassword();
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User with " + email + " not found!!!"));
 
-        user.setPassword(newPassword);
+        user.setPassword(passwordEncoder.encode(newPassword));
         User updatedUser = userRepository.save(user);
         return userToUserResponseDTO(updatedUser);
     }
 
     // delete user
     @Transactional
-    public String deleteUser(String email) {
+    public String deleteUser(Authentication authentication) {
+        String email = authentication.getName();
+
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("User with " + email + " not found!!!"));
 
