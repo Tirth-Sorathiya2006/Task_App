@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow — Task Management</title>
+    <link rel="stylesheet" href="task_app.css">
+</head>
+<body>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ==================== AUTHENTICATION VIEW ==================== -->
+    <div id="auth-view" class="auth-wrapper">
+        <button id="auth-theme-toggle" class="icon-btn theme-corner" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+            <span class="theme-icon">🌙</span>
+        </button>
+
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo-badge">✓</div>
+                <h1>TaskFlow</h1>
+                <p id="auth-subtitle">Sign in to manage your tasks</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <div class="form-group">
+                    <label for="login-email">Email</label>
+                    <input type="email" id="login-email" placeholder="you@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="login-password" placeholder="Min. 8 characters" minlength="8" maxlength="255" required>
+                        <button type="button" class="toggle-password" data-target="login-password" aria-label="Show password">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+                <p class="auth-switch">
+                    Don't have an account? <a href="#" id="show-register">Create one</a>
+                </p>
+            </form>
+
+            <!-- Register Form (Hidden by default) -->
+            <form id="register-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="reg-email">Email</label>
+                    <input type="email" id="reg-email" placeholder="you@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="reg-password" placeholder="8 to 255 characters" minlength="8" maxlength="255" required>
+                        <button type="button" class="toggle-password" data-target="reg-password" aria-label="Show password">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+                <p class="auth-switch">
+                    Already have an account? <a href="#" id="show-login">Sign in</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <div id="dashboard-view" class="dashboard-layout hidden">
+        
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+
+        <!-- Left Navigation Drawer -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <span class="logo-badge small">✓</span>
+                    <h2>TaskFlow</h2>
+                </div>
+                <button id="close-sidebar" class="icon-btn mobile-only" aria-label="Close Menu">✕</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Tasks</div>
+                <button class="nav-item active" data-filter="ALL">
+                    <span>📋</span> All Tasks
+                </button>
+                <button class="nav-item" data-filter="REMAINING">
+                    <span>⏳</span> Remaining Tasks
+                </button>
+                <button class="nav-item" data-filter="COMPLETED">
+                    <span>✅</span> Completed Tasks
+                </button>
+
+                <div class="nav-section-title">Difficulty</div>
+                <button class="nav-item" data-filter="EASY">
+                    <span class="dot easy"></span> Easy Tasks
+                </button>
+                <button class="nav-item" data-filter="MEDIUM">
+                    <span class="dot medium"></span> Medium Tasks
+                </button>
+                <button class="nav-item" data-filter="HARD">
+                    <span class="dot hard"></span> Hard Tasks
+                </button>
+
+                <div class="nav-section-title">Account</div>
+                <button class="nav-item" data-filter="SETTINGS">
+                    <span>⚙️</span> Settings
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-pill">
+                    <span id="sidebar-user-email">user@example.com</span>
+                </div>
+                <button id="logout-btn" class="nav-item logout-btn">
+                    <span>🚪</span> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="open-sidebar" class="icon-btn mobile-only" aria-label="Open Menu">☰</button>
+                    <h1 id="view-title">All Tasks</h1>
+                </div>
+                <div class="topbar-right">
+                    <button id="dash-theme-toggle" class="icon-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+                        <span class="theme-icon">🌙</span>
+                    </button>
+                    <button id="open-add-task-btn" class="btn btn-primary">+ New Task</button>
+                </div>
+            </header>
+
+            <!-- Tasks Section -->
+            <section id="tasks-section" class="content-body">
+                <div id="loading-spinner" class="spinner hidden">Loading tasks...</div>
+                <div id="empty-state" class="empty-state hidden">
+                    <p>No tasks found in this view.</p>
+                    <button id="empty-add-btn" class="btn btn-secondary">Create your first task</button>
+                </div>
+                <div id="task-list" class="task-grid"></div>
+            </section>
+
+            <!-- Settings / Profile Section -->
+            <section id="settings-section" class="content-body hidden">
+                <div class="settings-card">
+                    <h2>Profile Information</h2>
+                    <p class="text-muted">Manage your account credentials and preferences.</p>
+                    
+                    <div class="profile-info-box">
+                        <div>
+                            <span class="label">Account Email</span>
+                            <strong id="profile-email">user@example.com</strong>
+                        </div>
+                        <div>
+                            <span class="label">User ID</span>
+                            <strong id="profile-id">#0</strong>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <!-- Update Password Form -->
+                    <form id="update-password-form" class="settings-form">
+                        <h3>Update Password</h3>
+                        <div class="form-group">
+                            <label for="new-password">New Password</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="new-password" placeholder="8 to 255 characters" minlength="8" maxlength="255" required>
+                                <button type="button" class="toggle-password" data-target="new-password" aria-label="Show password">
+                                    👁️
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Password</button>
+                    </form>
+
+                    <hr class="divider">
+
+                    <!-- Danger Zone -->
+                    <div class="danger-zone">
+                        <h3>Danger Zone</h3>
+                        <p class="text-muted">Once you delete your account, all your tasks and data will be permanently removed.</p>
+                        <button id="delete-account-btn" class="btn btn-danger">Delete Profile</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== CREATE / EDIT TASK MODAL ==================== -->
+    <div id="task-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modal-title">Create New Task</h2>
+                <button id="close-task-modal" class="icon-btn" aria-label="Close Modal">✕</button>
+            </div>
+            <form id="task-form">
+                <input type="hidden" id="task-id">
+                
+                <div class="form-group">
+                    <label for="task-title">Title *</label>
+                    <input type="text" id="task-title" placeholder="e.g., Complete Spring Boot API" minlength="3" maxlength="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-desc">Description</label>
+                    <textarea id="task-desc" rows="3" maxlength="500" placeholder="Optional details (max 500 chars)"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="task-difficulty">Difficulty *</label>
+                        <select id="task-difficulty" required>
+                            <option value="EASY">Easy</option>
+                            <option value="MEDIUM" selected>Medium</option>
+                            <option value="HARD">Hard</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="task-status">Status *</label>
+                        <select id="task-status" required>
+                            <option value="PENDING">Remaining (Pending)</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancel-task-modal" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRMATION MODAL (DELETE USER / TASK) ==================== -->
+    <div id="confirm-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-sm">
+            <div class="modal-header">
+                <h2 id="confirm-title">Confirm Action</h2>
+                <button id="close-confirm-modal" class="icon-btn">✕</button>
+            </div>
+            <p id="confirm-message" class="confirm-text">Are you sure you want to proceed?</p>
+            <div class="modal-actions">
+                <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">No, Cancel</button>
+                <button type="button" id="confirm-yes-btn" class="btn btn-danger">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="task_app.js"></script>
+</body>
+</html>
