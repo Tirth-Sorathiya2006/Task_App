@@ -1,5 +1,5 @@
 // ==================== CONFIGURATION ====================
-const API_BASE_URL = "http://localhost:8080/api/v1";
+const API_BASE_URL = "https://task-management-backend-k6zm.onrender.com/api/v1";
 
 // Adjust these if your Java TaskStatus enum uses different names (e.g., "TODO" instead of "PENDING")
 const STATUS_REMAINING = "PENDING";
